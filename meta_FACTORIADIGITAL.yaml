@@ -1,53 +1,53 @@
 ---
 2.9.7:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.8:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.9:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.10:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.11:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.12:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.13:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.14:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.15:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 2.9.16:
-  MD5: 0908a56b5e1778b43e59166034943612
-  SHA512: f5748de66d2d1d48f35766be863c2f9d4ebd0c89245e18ffa8f9a8200b8f5f956b390762f213c0a18e6eb52efd4728a2f789306399800f865dc5db32c04b5d86
-  distribution: FACTORIADIGITAL-14
+  MD5: f478fde6e358e58f920a578faccab895
+  SHA512: 99fc374f40881167e7cf01ca8d6fdacee8a933e69b53d357ab397a7293632d86c313827ce8cbe61b8913699c97df020a0d1262c0a06072ecd7abcc1a3121d925
+  distribution: FACTORIADIGITAL-15
   url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip
 attributes:
   description: 'Reglas para ModSecurity de FactoriaDigital.'

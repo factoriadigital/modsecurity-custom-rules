@@ -1,0 +1,66 @@
+# Workflow generico de la opcion C para repos SIN pruebas propias (scripts, temas, documentacion): comprueba la sintaxis de los ficheros que cambia cada
+# push o PR (no los antiguos: un fallo viejo no bloquea todo) y deja el estado `pruebas / resultado (pull_request)` que exige la proteccion de main.
+# Lo instala `fd-repo-alta aplicar REPO --sintaxis` cuando el repo no tiene .forgejo/workflows/pruebas.yml. Sin secretos. Si el repo tiene pruebas, usar fd-ci-init.
+name: pruebas
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sintaxis de los ficheros cambiados (bash -n y shellcheck solo errores, php -l, py_compile, json)
+        env:
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES_PUSH: ${{ github.event.before }}
+        run: |
+          set -u
+          BASE=${BASE_PR:-$ANTES_PUSH}
+          case "$BASE" in ""|0000000000000000000000000000000000000000) BASE="" ;; esac
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git diff --name-only --diff-filter=ACMR "$BASE" HEAD > /tmp/cambiados.txt
+          else
+            git ls-files > /tmp/cambiados.txt      # ejecucion manual o primer push: todos
+          fi
+          echo "ficheros a comprobar: $(wc -l < /tmp/cambiados.txt)"
+          grep -E '\.sh$' /tmp/cambiados.txt > /tmp/sh.txt || true
+          grep -E '\.php$' /tmp/cambiados.txt > /tmp/php.txt || true
+          grep -E '\.py$' /tmp/cambiados.txt > /tmp/py.txt || true
+          grep -E '\.json$' /tmp/cambiados.txt > /tmp/json.txt || true
+          instalar=""
+          [ -s /tmp/sh.txt ] && instalar="$instalar shellcheck"
+          [ -s /tmp/php.txt ] && instalar="$instalar php-cli"
+          if [ -n "$instalar" ]; then
+            printf '#!/bin/sh\nexit 101\n' | sudo tee /usr/sbin/policy-rc.d >/dev/null; sudo chmod 755 /usr/sbin/policy-rc.d
+            for i in 1 2 3; do sudo timeout 240 apt-get -qq update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 && break; sleep 5; done
+            for i in 1 2 3; do sudo timeout 240 env DEBIAN_FRONTEND=noninteractive apt-get -y -qq install $instalar >/dev/null && break; sleep 5; done
+          fi
+          fallos=0
+          while IFS= read -r f; do [ -f "$f" ] || continue; bash -n "$f" || { echo "FALLA bash -n: $f"; fallos=$((fallos+1)); }; done < /tmp/sh.txt
+          if [ -s /tmp/sh.txt ] && command -v shellcheck >/dev/null; then
+            while IFS= read -r f; do [ -f "$f" ] || continue; shellcheck -S error "$f" || { echo "FALLA shellcheck: $f"; fallos=$((fallos+1)); }; done < /tmp/sh.txt
+          fi
+          if [ -s /tmp/php.txt ] && command -v php >/dev/null; then
+            while IFS= read -r f; do [ -f "$f" ] || continue; php -l "$f" >/dev/null || { echo "FALLA php -l: $f"; fallos=$((fallos+1)); }; done < /tmp/php.txt
+          fi
+          while IFS= read -r f; do [ -f "$f" ] || continue; python3 -m py_compile "$f" || { echo "FALLA py_compile: $f"; fallos=$((fallos+1)); }; done < /tmp/py.txt
+          while IFS= read -r f; do [ -f "$f" ] || continue; python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$f" || { echo "FALLA json: $f"; fallos=$((fallos+1)); }; done < /tmp/json.txt
+          echo "FIN|fallos=$fallos"
+          [ "$fallos" -eq 0 ]
+
+  # Agregador unico (opcion C): el contexto `pruebas / resultado (pull_request)` es el que exige la proteccion de main y espera fd-merge-bot.
+  resultado:
+    needs: [pruebas]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "pruebas=${{ needs.pruebas.result }}"
+          [ "${{ needs.pruebas.result }}" = success ]

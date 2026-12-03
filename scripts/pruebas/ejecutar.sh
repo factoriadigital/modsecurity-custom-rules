@@ -225,8 +225,7 @@ PYEOF
   caso "yaml: elemento de lista dentro de attributes" '\[a\] yaml línea' "$d" bcde
 
   # 2. clave repetida dentro de una versión (la primera es correcta: sin la corrección pasaría)
-  d="$(nuevo r1)"; sed -i '0,/^  url:/s//  MD5: 11111111111111111111111111111111
-&/' "$d/meta_FACTORIADIGITAL.yaml"
+  d="$(nuevo r1)"; sed -i '0,/^  url:/s//  MD5: 11111111111111111111111111111111\n&/' "$d/meta_FACTORIADIGITAL.yaml"
   caso "yaml: MD5 repetido dentro de una versión" '\[a\] yaml línea .*repetida' "$d" bcde
 
   # 3. enlaces simbólicos y tipos raros
@@ -250,10 +249,10 @@ PYEOF
 ' "SecAction 'id:\"1210030\",phase:1,pass'" "SecAction \"id:'1210031',phase:1,pass\"" >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
   caso "d: id:\"N\" e id:'N' bien formados" ninguno "$d"
   d="$(nuevo q3)"; printf '%s
-' 'SecAction "id:12100' '01,phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
+' 'SecAction "id:12100\' '01,phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
   caso "d: id partido por una línea que acaba en barra (repite 1210001)" '\[d\] id:1210001 repetido' "$d" abce
   d="$(nuevo q4)"; printf '%s
-' '# regla desactivada ' 'SecAction "id:1210001,phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
+' '# regla desactivada \' 'SecAction "id:1210001,phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
   caso "d: la línea tras un comentario que acaba en barra es comentario" ninguno "$d"
   d="$(nuevo q5)"; printf '%s
 ' '# SecAction "id:1210001,phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"

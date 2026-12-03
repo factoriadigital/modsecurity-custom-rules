@@ -1,0 +1,26 @@
+name: comprobar
+
+# Falla antes de fusionar si FACTORIADIGITAL.zip, meta_FACTORIADIGITAL.yaml y los .conf no cuadran.
+# Sin secretos ni red: solo lee el repo.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coherencia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar coherencia del vendor
+        run: bash scripts/comprobar-coherencia.sh
+      - name: Pruebas de la comprobación
+        run: bash scripts/pruebas/ejecutar.sh

@@ -63,8 +63,7 @@ with zipfile.ZipFile(os.path.join(d, "FACTORIADIGITAL.zip"), "w", zipfile.ZIP_DE
         zi = zipfile.ZipInfo("FACTORIADIGITAL/" + extra, fecha)
         zi.create_system = 3
         zi.external_attr = 0o100644 << 16
-        z.writestr(zi, b"SecAction \"id:9999999,phase:1,pass\"
-")
+        z.writestr(zi, b"SecAction \"id:9999999,phase:1,pass\"\n")
 PYEOF
     escribir_yaml "$d" "$(md5sum "$d/FACTORIADIGITAL.zip" | awk '{print $1}')"       "$(sha512sum "$d/FACTORIADIGITAL.zip" | awk '{print $1}')"
   }

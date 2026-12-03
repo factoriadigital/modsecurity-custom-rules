@@ -22,30 +22,51 @@ main() {
   local fallos=0 total=0 salida codigo
 
   # Construye zip y yaml coherentes a partir de DIR/FACTORIADIGITAL/*.conf.
-  # Variable EXTRA_ZIP=nombre añade al zip un fichero que no está en el repo.
+  # Variables opcionales: EXTRA_ZIP=nombre añade un fichero que no está en el repo;
+  # SYMLINK=nombre.conf deja esa entrada como enlace simbólico (contenido = ruta del .conf del repo);
+  # EXTRA_DIR=1 añade una carpeta de más; DUP=nombre.conf añade esa entrada dos veces.
   construir() {
     local d="$1"
-    "$PY" -I - "$d" "${EXTRA_ZIP:-}" <<'PYEOF'
+    "$PY" -I - "$d" "${EXTRA_ZIP:-}" "${SYMLINK:-}" "${EXTRA_DIR:-}" "${DUP:-}" 2>/dev/null <<'PYEOF'
 import os, sys, zipfile
-d, extra = sys.argv[1], sys.argv[2]
+d, extra, symlink, extra_dir, dup = sys.argv[1:6]
 carpeta = os.path.join(d, "FACTORIADIGITAL")
 fecha = (2026, 12, 2, 6, 58, 0)
 with zipfile.ZipFile(os.path.join(d, "FACTORIADIGITAL.zip"), "w", zipfile.ZIP_DEFLATED) as z:
     zi = zipfile.ZipInfo("FACTORIADIGITAL/", fecha)
     zi.external_attr = (0o40755 << 16) | 0x10
     z.writestr(zi, b"")
+    if extra_dir:
+        zi = zipfile.ZipInfo("FACTORIADIGITAL/sub/", fecha)
+        zi.external_attr = (0o40755 << 16) | 0x10
+        z.writestr(zi, b"")
     for n in sorted(os.listdir(carpeta)):
         if n.endswith(".conf"):
             zi = zipfile.ZipInfo("FACTORIADIGITAL/" + n, fecha)
+            zi.create_system = 3
             zi.compress_type = zipfile.ZIP_DEFLATED
-            with open(os.path.join(carpeta, n), "rb") as f:
-                z.writestr(zi, f.read())
+            ruta = os.path.join(carpeta, n)
+            if n == symlink:
+                zi.external_attr = 0o120777 << 16
+                z.writestr(zi, os.path.abspath(ruta).encode())
+                continue
+            zi.external_attr = 0o100644 << 16
+            with open(ruta, "rb") as f:
+                datos = f.read()
+            z.writestr(zi, datos)
+            if n == dup:
+                zj = zipfile.ZipInfo("FACTORIADIGITAL/" + n, fecha)
+                zj.create_system = 3
+                zj.external_attr = 0o100644 << 16
+                z.writestr(zj, datos)
     if extra:
         zi = zipfile.ZipInfo("FACTORIADIGITAL/" + extra, fecha)
-        z.writestr(zi, b"SecAction \"id:9999999,phase:1,pass\"\n")
+        zi.create_system = 3
+        zi.external_attr = 0o100644 << 16
+        z.writestr(zi, b"SecAction \"id:9999999,phase:1,pass\"
+")
 PYEOF
-    escribir_yaml "$d" "$(md5sum "$d/FACTORIADIGITAL.zip" | awk '{print $1}')" \
-      "$(sha512sum "$d/FACTORIADIGITAL.zip" | awk '{print $1}')"
+    escribir_yaml "$d" "$(md5sum "$d/FACTORIADIGITAL.zip" | awk '{print $1}')"       "$(sha512sum "$d/FACTORIADIGITAL.zip" | awk '{print $1}')"
   }
 
   escribir_yaml() {
@@ -56,7 +77,7 @@ PYEOF
         echo "$v:"
         echo "  MD5: $md5"
         echo "  SHA512: $sha"
-        echo "  distribution: FACTORIADIGITAL-18"
+        echo "  distribution: FACTORIADIGITAL-${DIST:-18}"
         echo "  url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip"
       done
       echo "attributes:"
@@ -100,6 +121,23 @@ PYEOF
     else
       fallos=$((fallos + 1)); echo "FALLA: $nombre (código $codigo)"; echo "$salida" | sed 's/^/    | /'
     fi
+  }
+
+  # Sobre la última $salida: hay_aviso PATRON NOMBRE / no_hay PATRON NOMBRE
+  hay_aviso() {
+    total=$((total + 1))
+    if echo "$salida" | grep -qE "$1"; then echo "PASA: $2"; else fallos=$((fallos + 1)); echo "FALLA: $2"; echo "$salida" | sed 's/^/    | /'; fi
+  }
+  no_hay() {
+    total=$((total + 1))
+    if echo "$salida" | grep -qE "$1"; then fallos=$((fallos + 1)); echo "FALLA: $2"; echo "$salida" | sed 's/^/    | /'; else echo "PASA: $2"; fi
+  }
+
+  # Repo git de prueba con origin/main apuntando a la confirmación actual.
+  git_main() {
+    git -C "$1" init -q 2>/dev/null; git -C "$1" add -A
+    git -C "$1" -c user.name=t -c user.email=t@t.t -c commit.gpgsign=false commit -qm base
+    git -C "$1" update-ref refs/remotes/origin/main HEAD
   }
 
   local d
@@ -160,6 +198,89 @@ PYEOF
   if [ "$codigo" -eq 0 ] && echo "$salida" | grep -q '^AVISO: \[e\] FACTORIADIGITAL/000_a.conf no termina en salto'; then echo "PASA: e: .conf sin salto de línea final solo avisa"; else fallos=$((fallos + 1)); echo "FALLA: e: .conf sin salto de línea final solo avisa"; fi
   d="$(nuevo e3)"; printf '\000\n' >> "$d/FACTORIADIGITAL/000_a.conf"; construir "$d"
   caso "e: .conf con un NUL" '\[e\] FACTORIADIGITAL/000_a.conf contiene caracteres NUL' "$d" abcd
+
+
+  # ---- ronda 1 de revisión (Opus): cada hallazgo, un caso que falla sin la corrección ----
+  # 1. yaml: ninguna línea se salta sin avisar (se añade una versión detrás de attributes:)
+  d="$(nuevo y1)"; printf '%s
+' '"2.9.17":' '  MD5: 0' '  SHA512: 0' '  distribution: FACTORIADIGITAL-18' '  url: x' >> "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: clave de versión entre comillas" '\[a\] yaml línea' "$d" bcde
+  d="$(nuevo y2)"; printf '%s
+' '2.9.17: # nueva' '  MD5: 0' '  SHA512: 0' '  distribution: FACTORIADIGITAL-18' '  url: x' >> "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: comentario detrás de la clave de versión" '\[a\] yaml línea' "$d" bcde
+  d="$(nuevo y3)"; printf '%s
+' '2.9.17: {MD5: 0, SHA512: 0, distribution: FACTORIADIGITAL-18, url: x}' >> "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: entrada en estilo en línea {...}" '\[a\] yaml línea' "$d" bcde
+  d="$(nuevo y4)"; printf '%s
+' '2.9.17: *ancla' >> "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: alias *x" '\[a\] yaml línea' "$d" bcde
+  d="$(nuevo y5)"; sed -i '0,/^  MD5:/s//	MD5:/' "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: campo sangrado con tabulador" '\[a\] yaml línea' "$d" bcde
+  d="$(nuevo y6)"; sed -i '0,/^  SHA512:/s//  "SHA512":/' "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: clave de campo entre comillas" '\[a\] yaml línea' "$d" bcde
+  d="$(nuevo y7)"; printf '%s
+' 'algo suelto' >> "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: línea desconocida" '\[a\] yaml línea' "$d" bcde
+  d="$(nuevo y8)"; printf '%s
+' '  - elemento' >> "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: elemento de lista dentro de attributes" '\[a\] yaml línea' "$d" bcde
+
+  # 2. clave repetida dentro de una versión (la primera es correcta: sin la corrección pasaría)
+  d="$(nuevo r1)"; sed -i '0,/^  url:/s//  MD5: 11111111111111111111111111111111
+&/' "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: MD5 repetido dentro de una versión" '\[a\] yaml línea .*repetida' "$d" bcde
+
+  # 3. enlaces simbólicos y tipos raros
+  d="$(nuevo s1)"; SYMLINK=000_a.conf construir "$d"
+  caso "zip: .conf que es un enlace simbólico a la ruta del .conf del repo" '\[c\] ' "$d" abde
+  if command -v git >/dev/null 2>&1; then
+    d="$(nuevo s2)"; git_main "$d"; git -C "$d" update-index --chmod=+x FACTORIADIGITAL/000_a.conf
+    caso "repo: .conf con modo git 100755" '\[c\] .*modo git 100755' "$d" abde
+  fi
+  d="$(nuevo s3)"; EXTRA_DIR=1 construir "$d"
+  caso "zip: carpeta de más solo avisa" ninguno "$d"
+  hay_aviso '^AVISO: \[c\] el zip tiene una carpeta de más: FACTORIADIGITAL/sub/' "la carpeta de más se avisa"
+  d="$(nuevo s4)"; DUP=121_b.conf construir "$d"
+  caso "zip: entrada repetida, con mensaje propio" '\[c\] entrada repetida en el zip: FACTORIADIGITAL/121_b.conf' "$d" abde
+
+  # 5. bajos: comillas en el id, líneas continuadas, comentarios
+  d="$(nuevo q1)"; printf '%s
+' "SecAction \"id:'1210002',phase:1,pass\"" >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
+  caso "d: id con comillas simples repetido" '\[d\] id:1210002 repetido' "$d" abce
+  d="$(nuevo q2)"; printf '%s
+' "SecAction 'id:\"1210030\",phase:1,pass'" "SecAction \"id:'1210031',phase:1,pass\"" >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
+  caso "d: id:\"N\" e id:'N' bien formados" ninguno "$d"
+  d="$(nuevo q3)"; printf '%s
+' 'SecAction "id:12100' '01,phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
+  caso "d: id partido por una línea que acaba en barra (repite 1210001)" '\[d\] id:1210001 repetido' "$d" abce
+  d="$(nuevo q4)"; printf '%s
+' '# regla desactivada ' 'SecAction "id:1210001,phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
+  caso "d: la línea tras un comentario que acaba en barra es comentario" ninguno "$d"
+  d="$(nuevo q5)"; printf '%s
+' '# SecAction "id:1210001,phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
+  caso "d: un id en una línea de comentario no cuenta" ninguno "$d"
+
+  # 6. avisos (no errores)
+  d="$(nuevo n1)"; printf '%s
+' 'SecAction "phase:1,pass"' >> "$d/FACTORIADIGITAL/121_b.conf"; construir "$d"
+  caso "d: regla sin id solo avisa" ninguno "$d"
+  hay_aviso '^AVISO: \[d\] 121_b.conf:[0-9]+: SecRule/SecAction sin id' "la regla sin id se avisa"
+  d="$(nuevo n2)"
+  caso "d: reglas con id, continuadas o encadenadas, no dan aviso de sin id" ninguno "$d"
+  no_hay 'sin id' "ningún aviso de sin id en el repo bueno"
+  if command -v git >/dev/null 2>&1; then
+    d="$(nuevo n3)"; git_main "$d"; printf '%s
+' 'SecAction "id:1210003,phase:1,pass"' >> "$d/FACTORIADIGITAL/000_a.conf"; construir "$d"
+    caso "zip cambiado sin subir distribution: solo avisa" ninguno "$d"
+    hay_aviso '^AVISO: el zip ha cambiado .* distribution no subió' "se avisa que distribution no subió"
+    d="$(nuevo n4)"; git_main "$d"; printf '%s
+' 'SecAction "id:1210003,phase:1,pass"' >> "$d/FACTORIADIGITAL/000_a.conf"; DIST=19 construir "$d"
+    caso "zip cambiado con distribution subido: sin aviso" ninguno "$d"
+    no_hay 'distribution no subió' "no hay aviso si distribution subió"
+    d="$(nuevo n5)"; git_main "$d"
+    caso "zip igual que origin/main: sin aviso" ninguno "$d"
+    no_hay 'distribution no subió' "no hay aviso si el zip no cambió"
+  fi
 
   echo "---"
   echo "casos: $total, fallos: $fallos"

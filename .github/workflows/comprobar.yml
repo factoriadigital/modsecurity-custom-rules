@@ -2,6 +2,10 @@ name: comprobar
 
 # Falla antes de fusionar si FACTORIADIGITAL.zip, meta_FACTORIADIGITAL.yaml y los .conf no cuadran.
 # Sin secretos ni red: solo lee el repo.
+#
+# En un PR, la comprobación la hace el script de main (no el del PR) sobre el árbol del PR: así un PR
+# no puede dar verde a su propio check cambiando el script. Si main aún no tiene el script (primer PR),
+# se usa el del PR. En push a main y en workflow_dispatch se usa el propio script.
 on:
   pull_request:
     branches: [main]
@@ -17,10 +21,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      # Primero el árbol del PR (este checkout limpia el espacio de trabajo), después main en .main/.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - name: Checkout de main (solo scripts de comprobación)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          path: .main
+          persist-credentials: false
+      - name: Elegir el script de comprobación
+        id: ruta
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] \
+             && [ -f .main/scripts/comprobar-coherencia.sh ] \
+             && [ -f .main/scripts/pruebas/ejecutar.sh ]; then
+            echo "ruta=.main/scripts" >> "$GITHUB_OUTPUT"
+            echo "Se usa el script de main sobre el árbol del PR."
+          else
+            echo "ruta=scripts" >> "$GITHUB_OUTPUT"
+            echo "Se usa el script de este árbol (push a main, ejecución manual o main sin script todavía)."
+          fi
       - name: Comprobar coherencia del vendor
-        run: bash scripts/comprobar-coherencia.sh
+        env:
+          RUTA: ${{ steps.ruta.outputs.ruta }}
+        run: bash "$RUTA/comprobar-coherencia.sh" "$GITHUB_WORKSPACE"
       - name: Pruebas de la comprobación
         run: bash scripts/pruebas/ejecutar.sh

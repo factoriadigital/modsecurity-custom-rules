@@ -285,6 +285,61 @@ PYEOF
     no_hay 'distribution no subió' "no hay aviso si el zip no cambió"
   fi
 
+
+  # ---------- generar-version.sh ----------
+  # Pruebas sobre copias temporales: nunca se toca el repo real. Necesita `zip` (la CI lo instala).
+  local gen="$aqui/../generar-version.sh" gcod gsal
+  gv() { gsal="$(bash "$gen" "$@" 2>&1)"; gcod=$?; }
+  gv_ok() {  # gv_ok NOMBRE CONDICION(0/1)
+    total=$((total + 1))
+    if [ "$2" -eq 1 ]; then echo "PASA: $1"; else fallos=$((fallos + 1)); echo "FALLA: $1 (código $gcod)"; echo "$gsal" | sed 's/^/    | /'; fi
+  }
+  if ! command -v zip >/dev/null 2>&1; then
+    total=$((total + 1)); fallos=$((fallos + 1)); echo "FALLA: generar-version: falta el comando zip (instalarlo para probar)"
+  else
+    local h1 h2 h3 h4 dd
+    d="$(nuevo g1)"; printf '%s\n' 'SecAction "id:1210003,phase:1,pass"' >> "$d/FACTORIADIGITAL/000_a.conf"
+    h1="$(md5sum "$d/FACTORIADIGITAL.zip" "$d/meta_FACTORIADIGITAL.yaml" | awk '{print $1}')"
+    gv --version 19 "$d"
+    gv_ok "generar: sin --aplicar sale 0 y dice simulación" "$([ "$gcod" -eq 0 ] && echo "$gsal" | grep -q '^FIN: simulación' && echo 1 || echo 0)"
+    gv_ok "generar: la simulación enseña 18 -> 19" "$(echo "$gsal" | grep -q 'FACTORIADIGITAL-18 -> FACTORIADIGITAL-19' && echo 1 || echo 0)"
+    h2="$(md5sum "$d/FACTORIADIGITAL.zip" "$d/meta_FACTORIADIGITAL.yaml" | awk '{print $1}')"
+    gv_ok "generar: la simulación no escribe nada en el repo" "$([ "$h1" = "$h2" ] && echo 1 || echo 0)"
+    gv_ok "generar: antes de aplicar, el zip viejo ya no cuadra con el .conf cambiado" "$(bash "$script" "$d" >/dev/null 2>&1 && echo 0 || echo 1)"
+
+    dd="$base/g1b"; cp -r "$d" "$dd"
+    gv --version 19 --aplicar "$d"
+    gv_ok "generar: --aplicar sale 0" "$([ "$gcod" -eq 0 ] && echo "$gsal" | grep -q '^FIN: aplicado FACTORIADIGITAL-19' && echo 1 || echo 0)"
+    salida="$(bash "$script" "$d" 2>&1)"; codigo=$?
+    gv_ok "generar: tras aplicar, comprobar-coherencia da 0 errores" "$([ "$codigo" -eq 0 ] && echo "$salida" | grep -q '^FIN: 0 errores$' && echo 1 || echo 0)"
+    gv_ok "generar: las 3 entradas del yaml pasan a FACTORIADIGITAL-19" "$([ "$(grep -c '^  distribution: FACTORIADIGITAL-19$' "$d/meta_FACTORIADIGITAL.yaml")" -eq 3 ] && [ "$(grep -c 'FACTORIADIGITAL-18' "$d/meta_FACTORIADIGITAL.yaml")" -eq 0 ] && echo 1 || echo 0)"
+    gv_ok "generar: la url y attributes quedan intactos" "$([ "$(grep -c '^  url: https://raw.githubusercontent.com/factoriadigital/modsecurity-custom-rules/refs/heads/main/FACTORIADIGITAL.zip$' "$d/meta_FACTORIADIGITAL.yaml")" -eq 3 ] && grep -q "^  name: 'FactoriaDigital WAF Rules'$" "$d/meta_FACTORIADIGITAL.yaml" && echo 1 || echo 0)"
+    gv_ok "generar: el zip nuevo lleva el .conf nuevo" "$(unzip -p "$d/FACTORIADIGITAL.zip" FACTORIADIGITAL/000_a.conf | grep -q 'id:1210003' && echo 1 || echo 0)"
+    gv_ok "generar: sin fichero temporal sobrante en el repo" "$([ -z "$(find "$d" -maxdepth 1 \( -name '.FACTORIADIGITAL*' -o -name '.meta*' \))" ] && echo 1 || echo 0)"
+    # Reproducible: mismo contenido, mismo zip (en otra carpeta y otra ejecución).
+    gv --version 19 --aplicar "$dd"; h3="$(md5sum < "$d/FACTORIADIGITAL.zip")"; h4="$(md5sum < "$dd/FACTORIADIGITAL.zip")"
+    gv_ok "generar: el zip es reproducible (dos copias iguales dan el mismo zip)" "$([ "$h3" = "$h4" ] && echo 1 || echo 0)"
+    gv --version 19 "$d"
+    gv_ok "generar: repetir la misma versión falla (no retrocede ni repite)" "$([ "$gcod" -ne 0 ] && echo "$gsal" | grep -q '^ERROR: la versión 19 no es mayor' && echo 1 || echo 0)"
+    gv --version 20 "$d"
+    gv_ok "generar: la versión siguiente sí vale" "$([ "$gcod" -eq 0 ] && echo 1 || echo 0)"
+
+    d="$(nuevo g2)"; gv --version 17 "$d"
+    gv_ok "generar: versión menor que la publicada (17 < 18) falla" "$([ "$gcod" -ne 0 ] && echo "$gsal" | grep -q '^ERROR: la versión 17 no es mayor' && echo 1 || echo 0)"
+    gv "$d"
+    gv_ok "generar: sin --version sale distinto de 0" "$([ "$gcod" -ne 0 ] && echo "$gsal" | grep -q '^ERROR: --version' && echo 1 || echo 0)"
+    gv --version abc "$d"
+    gv_ok "generar: --version no numérica falla" "$([ "$gcod" -ne 0 ] && echo 1 || echo 0)"
+    d="$(nuevo g3)"; sed -i '0,/^  SHA512:.*/{//d}' "$d/meta_FACTORIADIGITAL.yaml"
+    h1="$(md5sum < "$d/meta_FACTORIADIGITAL.yaml")"; gv --version 19 --aplicar "$d"
+    gv_ok "generar: yaml con una entrada sin SHA512 falla y no escribe" "$([ "$gcod" -ne 0 ] && echo "$gsal" | grep -q '^ERROR: el yaml no cuadra' && [ "$h1" = "$(md5sum < "$d/meta_FACTORIADIGITAL.yaml")" ] && echo 1 || echo 0)"
+    d="$(nuevo g4)"; : > "$d/FACTORIADIGITAL/121_b.conf"; gv --version 19 "$d"
+    gv_ok "generar: un .conf vacío falla" "$([ "$gcod" -ne 0 ] && echo "$gsal" | grep -q '^ERROR: 121_b.conf está vacío' && echo 1 || echo 0)"
+    d="$(nuevo g5)"; printf 'SecAction "id:1210001,phase:1,pass"\n' >> "$d/FACTORIADIGITAL/121_b.conf"
+    h1="$(md5sum < "$d/FACTORIADIGITAL.zip")"; gv --version 19 --aplicar "$d"
+    gv_ok "generar: id duplicado entre .conf no se publica (coherencia falla, no escribe)" "$([ "$gcod" -ne 0 ] && echo "$gsal" | grep -q 'no pasa comprobar-coherencia' && [ "$h1" = "$(md5sum < "$d/FACTORIADIGITAL.zip")" ] && echo 1 || echo 0)"
+  fi
+
   echo "---"
   echo "casos: $total, fallos: $fallos"
   if [ "$fallos" -eq 0 ]; then echo "RESULTADO: todo OK"; return 0; fi

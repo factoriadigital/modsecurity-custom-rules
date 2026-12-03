@@ -54,6 +54,24 @@ jobs:
           while IFS= read -r f; do [ -f "$f" ] || continue; python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$f" || { echo "FALLA json: $f"; fallos=$((fallos+1)); }; done < /tmp/json.txt
           echo "FIN|fallos=$fallos"
           [ "$fallos" -eq 0 ]
+      - name: Comprobacion de coherencia del vendor (zip, yaml y .conf) y sus pruebas
+        run: |
+          set -u
+          faltan=""
+          for c in zip unzip python3; do command -v "$c" >/dev/null || faltan="$faltan $c"; done
+          if [ -n "$faltan" ]; then
+            printf '#!/bin/sh\nexit 101\n' | sudo tee /usr/sbin/policy-rc.d >/dev/null; sudo chmod 755 /usr/sbin/policy-rc.d
+            for i in 1 2 3; do sudo timeout 240 apt-get -qq update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 && break; sleep 5; done
+            for i in 1 2 3; do sudo timeout 240 env DEBIAN_FRONTEND=noninteractive apt-get -y -qq install $faltan >/dev/null && break; sleep 5; done
+          fi
+          fallos=0
+          bash scripts/comprobar-coherencia.sh > /tmp/coherencia.txt 2>&1 || fallos=$((fallos+1))
+          cat /tmp/coherencia.txt
+          bash scripts/pruebas/ejecutar.sh > /tmp/pruebas-scripts.txt 2>&1 || fallos=$((fallos+1))
+          tail -40 /tmp/pruebas-scripts.txt
+          grep -q '^RESULTADO: todo OK$' /tmp/pruebas-scripts.txt || { echo "falta la linea final RESULTADO: todo OK"; fallos=$((fallos+1)); }
+          echo "FIN|fallos=$fallos"
+          [ "$fallos" -eq 0 ]
 
   # Agregador unico (opcion C): el contexto `pruebas / resultado (pull_request)` es el que exige la proteccion de main y espera fd-merge-bot.
   resultado:

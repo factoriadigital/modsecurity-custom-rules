@@ -41,9 +41,8 @@ main() {
   [ -d "$confdir" ] || { echo "ERROR: no existe la carpeta FACTORIADIGITAL/ en $repo"; return 1; }
   if grep -q $'\r' "$yaml"; then echo "ERROR: el yaml tiene retornos de carro (CR); no se toca"; return 1; fi
 
-  local tmp
   tmp="$(mktemp -d)" || { echo "ERROR: no se pudo crear un directorio temporal"; return 1; }
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'if [ -n "${tmp:-}" ]; then rm -rf "$tmp"; fi' EXIT
 
   # Ficheros .conf normales (no enlaces), orden fijo.
   local confs=() f
@@ -82,7 +81,7 @@ main() {
   touch -d '2000-01-01 00:00:00' "$tmp/nuevo/FACTORIADIGITAL" "$tmp/nuevo/FACTORIADIGITAL/"*.conf
   local lista=(FACTORIADIGITAL)
   for f in "${confs[@]}"; do lista+=("FACTORIADIGITAL/$(basename "$f")"); done
-  ( cd "$tmp/nuevo" && zip -X -q FACTORIADIGITAL.zip "${lista[@]}" ) || { echo "ERROR: zip falló"; return 1; }
+  ( cd "$tmp/nuevo" && zip -X -nw -q FACTORIADIGITAL.zip "${lista[@]}" ) || { echo "ERROR: zip falló"; return 1; }
   unzip -tqq "$tmp/nuevo/FACTORIADIGITAL.zip" >/dev/null 2>&1 || { echo "ERROR: el zip generado no es válido"; return 1; }
 
   local md5 sha
@@ -104,6 +103,7 @@ main() {
     fi
     echo "OK: el resultado pasa comprobar-coherencia.sh"
   else
+    if [ "$aplicar" -eq 1 ]; then echo "ERROR: no existe comprobar-coherencia.sh junto a este script; con --aplicar no se escribe sin comprobar"; return 1; fi
     echo "AVISO: no existe comprobar-coherencia.sh junto a este script; no se comprobó el resultado"
   fi
 
@@ -119,10 +119,11 @@ main() {
   fi
 
   # Escritura: cada fichero por un temporal en la misma carpeta y mv (el cambio del fichero es atómico).
-  cp "$tmp/nuevo/FACTORIADIGITAL.zip" "$repo/.FACTORIADIGITAL.zip.nuevo" && mv -f "$repo/.FACTORIADIGITAL.zip.nuevo" "$zip" \
-    || { echo "ERROR: no se pudo escribir el zip"; return 1; }
-  cp "$tmp/nuevo/meta_FACTORIADIGITAL.yaml" "$repo/.meta.nuevo" && mv -f "$repo/.meta.nuevo" "$yaml" \
-    || { echo "ERROR: no se pudo escribir el yaml (el zip ya está escrito; repetir el script)"; return 1; }
+  local tz ty
+  tz="$(mktemp "$repo/.FACTORIADIGITAL.zip.XXXXXX")" && cp "$tmp/nuevo/FACTORIADIGITAL.zip" "$tz" && mv -f "$tz" "$zip" \
+    || { rm -f "${tz:-}"; echo "ERROR: no se pudo escribir el zip"; return 1; }
+  ty="$(mktemp "$repo/.meta.XXXXXX")" && cp "$tmp/nuevo/meta_FACTORIADIGITAL.yaml" "$ty" && mv -f "$ty" "$yaml" \
+    || { rm -f "${ty:-}"; echo "ERROR: no se pudo escribir el yaml (el zip ya está escrito; repetir el script)"; return 1; }
   echo "FIN: aplicado FACTORIADIGITAL-$version"
 }
 

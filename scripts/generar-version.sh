@@ -51,6 +51,9 @@ main() {
   [ "${#confs[@]}" -gt 0 ] || { echo "ERROR: FACTORIADIGITAL/ no tiene ningún .conf"; return 1; }
   for f in "${confs[@]}"; do
     [ -s "$f" ] || { echo "ERROR: $(basename "$f") está vacío"; return 1; }
+    if grep -q $'\r' "$f"; then
+      echo "ERROR: $(basename "$f") tiene retornos de carro (CR): checkout de Windows con autocrlf; generar la versión en Linux o con core.autocrlf=false"; return 1
+    fi
   done
 
   # distribution actual: todas las líneas con la forma esperada y la mayor es la vigente.

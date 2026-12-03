@@ -338,6 +338,8 @@ PYEOF
     d="$(nuevo g5)"; printf 'SecAction "id:1210001,phase:1,pass"\n' >> "$d/FACTORIADIGITAL/121_b.conf"
     h1="$(md5sum < "$d/FACTORIADIGITAL.zip")"; gv --version 19 --aplicar "$d"
     gv_ok "generar: id duplicado entre .conf no se publica (coherencia falla, no escribe)" "$([ "$gcod" -ne 0 ] && echo "$gsal" | grep -q 'no pasa comprobar-coherencia' && [ "$h1" = "$(md5sum < "$d/FACTORIADIGITAL.zip")" ] && echo 1 || echo 0)"
+    d="$(nuevo g6)"; printf 'SecAction "id:1210040,phase:1,pass"\r\n' >> "$d/FACTORIADIGITAL/121_b.conf"; gv --version 19 "$d"
+    gv_ok "generar: un .conf con CR (checkout de Windows) falla" "$([ "$gcod" -ne 0 ] && echo "$gsal" | grep -q 'retornos de carro' && echo 1 || echo 0)"
   fi
 
   echo "---"

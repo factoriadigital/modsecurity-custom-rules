@@ -68,10 +68,11 @@ main() {
     awk '
       function malo(m) { print "E\t" NR "\t" m "\t" $0 }
       { sub(/\r$/, "") }
+      /[[:cntrl:]]/ { malo("carácter de control (tabulador, CR suelto…) en el yaml"); next }
       /^---[ ]*$/ { v = ""; attr = 0; next }
       /^[ ]*$/ { next }
       /^[ ]*#/ { next }
-      /^[0-9][0-9.]*:[ \t]*$/ { v = $0; sub(/:.*/, "", v); attr = 0; print "V\t" v; next }
+      /^[0-9][0-9.]*:[ ]*$/ { v = $0; sub(/:.*/, "", v); attr = 0; print "V\t" v; next }
       /^attributes:[ ]*$/ { v = ""; attr = 1; next }
       attr && /^  [A-Za-z0-9_]+:[ ]+[^ ]/ { next }
       v != "" && /^  (MD5|SHA512|distribution|url):[ ]+[^ ]/ {

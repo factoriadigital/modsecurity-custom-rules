@@ -227,6 +227,11 @@ PYEOF
   # 2. clave repetida dentro de una versión (la primera es correcta: sin la corrección pasaría)
   d="$(nuevo r1)"; sed -i '0,/^  url:/s//  MD5: 11111111111111111111111111111111\n&/' "$d/meta_FACTORIADIGITAL.yaml"
   caso "yaml: MD5 repetido dentro de una versión" '\[a\] yaml línea .*repetida' "$d" bcde
+  # 2b. tabulador dentro de un valor: el lector del cPanel no vería lo mismo
+  d="$(nuevo t1)"; sed -i "0,/^  MD5: .*/s//&"$'\t'"x/" "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: tabulador dentro de un valor" '\[a\] yaml línea' "$d" bcde
+  d="$(nuevo t2)"; printf '%s\n' 'attributes:' $'  owner: x\ry: 9.9.9:' >> "$d/meta_FACTORIADIGITAL.yaml"
+  caso "yaml: CR suelto dentro de una linea de attributes" '\[a\] yaml línea' "$d" bcde
 
   # 3. enlaces simbólicos y tipos raros
   d="$(nuevo s1)"; SYMLINK=000_a.conf construir "$d"

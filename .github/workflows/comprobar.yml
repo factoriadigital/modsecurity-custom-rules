@@ -21,32 +21,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # Primero el árbol del PR (este checkout limpia el espacio de trabajo), después main en .main/.
+      # Dos carpetas hermanas (el PR no puede suplantar a main): el árbol del PR en pr/ y main en main/.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          path: pr
           persist-credentials: false
       - name: Checkout de main (solo scripts de comprobación)
         if: github.event_name == 'pull_request'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
-          path: .main
+          path: main
           persist-credentials: false
       - name: Elegir el script de comprobación
         id: ruta
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] \
-             && [ -f .main/scripts/comprobar-coherencia.sh ] \
-             && [ -f .main/scripts/pruebas/ejecutar.sh ]; then
-            echo "ruta=.main/scripts" >> "$GITHUB_OUTPUT"
+             && [ -f main/scripts/comprobar-coherencia.sh ] \
+             && [ -f main/scripts/pruebas/ejecutar.sh ]; then
+            echo "ruta=main/scripts" >> "$GITHUB_OUTPUT"
             echo "Se usa el script de main sobre el árbol del PR."
           else
-            echo "ruta=scripts" >> "$GITHUB_OUTPUT"
+            echo "ruta=pr/scripts" >> "$GITHUB_OUTPUT"
             echo "Se usa el script de este árbol (push a main, ejecución manual o main sin script todavía)."
           fi
       - name: Comprobar coherencia del vendor
         env:
           RUTA: ${{ steps.ruta.outputs.ruta }}
-        run: bash "$RUTA/comprobar-coherencia.sh" "$GITHUB_WORKSPACE"
+        run: bash "$RUTA/comprobar-coherencia.sh" "$GITHUB_WORKSPACE/pr"
       - name: Pruebas de la comprobación
-        run: bash scripts/pruebas/ejecutar.sh
+        run: bash pr/scripts/pruebas/ejecutar.sh
